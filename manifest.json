@@ -1,0 +1,15 @@
+{
+  "schemaVersion": 1,
+  "id": "nicolasdorier.exprtk-calculator",
+  "name": "ExprTk Calculator",
+  "version": "1.0.0",
+  "author": "Nicolas Dorier",
+  "description": "A live, theme-aware ExprTk calculator overlay",
+  "kinds": [
+    "overlay"
+  ],
+  "keepLoaded": true,
+  "entryPoints": {
+    "overlay": "Calculator.qml"
+  }
+}

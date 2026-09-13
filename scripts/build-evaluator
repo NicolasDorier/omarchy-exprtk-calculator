@@ -1,0 +1,31 @@
+#!/bin/bash
+
+set -euo pipefail
+
+plugin_dir=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+cache_root=${XDG_CACHE_HOME:-$HOME/.cache}/omarchy-exprtk-calculator
+binary=$cache_root/evaluator
+source_hash_file=$cache_root/source.sha256
+lock_file=$cache_root/build.lock
+
+mkdir -p "$cache_root"
+
+exec 9>"$lock_file"
+flock 9
+
+source_hash=$(sha256sum "$plugin_dir/src/evaluator.cpp" "$plugin_dir/vendor/exprtk.hpp" | sha256sum | cut -d' ' -f1)
+cached_hash=""
+if [[ -f $source_hash_file ]]; then
+  cached_hash=$(<"$source_hash_file")
+fi
+
+if [[ ! -x $binary || $cached_hash != "$source_hash" ]]; then
+  temporary_binary=$cache_root/evaluator.tmp.$$
+  trap 'rm -f "$temporary_binary"' EXIT
+  "${CXX:-c++}" -std=c++17 -O1 -DNDEBUG -Wall -Wextra -Wpedantic \
+    "$plugin_dir/src/evaluator.cpp" -o "$temporary_binary"
+  chmod 755 "$temporary_binary"
+  mv -f "$temporary_binary" "$binary"
+  printf '%s\n' "$source_hash" >"$source_hash_file"
+  trap - EXIT
+fi
