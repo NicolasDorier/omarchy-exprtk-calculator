@@ -1,6 +1,6 @@
 # Omarchy ExprTk Calculator
 
-A compact, theme-aware calculator overlay for Omarchy. Expressions are parsed
+A compact, theme-aware floating calculator window for Omarchy. Expressions are parsed
 and evaluated by a native [ExprTk](https://www.partow.net/programming/exprtk/)
 helper, then copied to the Wayland clipboard when Enter is pressed.
 
@@ -11,7 +11,8 @@ helper, then copied to the Wayland clipboard when Enter is pressed.
 - Radian trigonometry
 - Postfix percentages (`10% * 1`) and native modulo (`10 % 2`)
 - Automatic, cached compilation of the evaluator
-- Omarchy theme colors and overlay behavior
+- Omarchy theme colors and a movable, resizable window
+- Expression and result retained while hidden during the shell session
 
 Invalid, incomplete, and non-finite results are hidden. Assignments, local
 variables, control structures, strings, vectors, and implicit multiplication
@@ -24,16 +25,18 @@ omarchy plugin add https://github.com/nicolasdorier/omarchy-exprtk-calculator.gi
 ```
 
 The evaluator compiles into `${XDG_CACHE_HOME:-~/.cache}` the first time the
-overlay opens. A C++17 compiler, `sha256sum`, and `flock` must be available.
+window opens. A C++17 compiler, `sha256sum`, and `flock` must be available.
 
 Add these bindings to `~/.config/hypr/bindings.lua`:
 
 ```lua
-hl.unbind("SUPER + CTRL + Q")
-o.bind("SUPER + CTRL + Q", "Calculator", "omarchy-shell shell toggle nicolasdorier.exprtk-calculator")
+o.rebind("SUPER + SHIFT + Q", "Calculator", "omarchy-shell shell toggle nicolasdorier.exprtk-calculator")
 
 hl.unbind("XF86Calculator")
 o.bind("XF86Calculator", "Calculator", "omarchy-shell shell toggle nicolasdorier.exprtk-calculator")
+
+-- FloatingWindow is a regular application window; float it in Hyprland.
+o.window({ title = "^ExprTk Calculator$" }, { float = true, center = true })
 ```
 
 Then validate Hyprland:
@@ -45,9 +48,14 @@ hyprctl configerrors
 
 ## Usage
 
-- `Enter`: copy the current result and close
-- `Escape`: close without copying
-- Click outside the card: close without copying
+- `Super+Shift+Q` (or `XF86Calculator`): show/hide, preserving the expression and result
+- `Enter`: copy the current result without hiding the window
+- `Escape`: hide without clearing
+- Window-manager close (`Super+W`): hide and clear the expression and result
+- Clicking elsewhere leaves the window open
+- Use the window manager's move/resize controls (Super + left/right drag)
+
+State is kept in memory, not across shell restarts or plugin reloads.
 
 Multiplication must be explicit: use `2 * pi`, not `2pi`. A postfix `%` means
 divide the preceding value by 100 when no right-hand value follows. A `%` with
@@ -58,6 +66,7 @@ ambiguous signed divisor.
 
 ```bash
 ./tests/evaluator-test.sh
+bash ./tests/lifecycle-test.sh
 omarchy plugin validate .
 ```
 

@@ -1,8 +1,8 @@
 import Quickshell
 import Quickshell.Io
-import Quickshell.Wayland
 import QtQuick
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 Item {
@@ -23,32 +23,25 @@ Item {
     : ""
   readonly property string cacheRoot: (Quickshell.env("XDG_CACHE_HOME") || Quickshell.env("HOME") + "/.cache") + "/omarchy-exprtk-calculator"
   readonly property string evaluatorPath: cacheRoot + "/evaluator"
-  readonly property color background: Color.menu.background
-  readonly property color foreground: Color.menu.text
-  readonly property color border: Color.menu.border
+  readonly property color background: Commons.Color.menu.background
+  readonly property color foreground: Commons.Color.menu.text
+  readonly property color border: Commons.Color.menu.border
   readonly property var borderSpec: Border.surfaceSpec("menu", "border", border, Math.max(1, Style.space(2)))
-  readonly property color scrim: Color.menu.scrim
   readonly property int cornerRadius: Style.cornerRadius
   readonly property int contentMargin: Style.spacing.panelPadding
-  readonly property int cardWidth: Math.min(Style.space(540), panel.width - Style.gapsOut * 2)
-  readonly property int cardHeight: Style.space(150)
 
   function open(payloadJson) {
     opened = true
-    result = ""
-    evaluatedExpression = ""
+    panel.visible = true
     copyWhenReady = false
-    buildError = ""
-    expressionField.text = ""
     ensureEvaluator()
     Qt.callLater(function() { expressionField.forceActiveFocus() })
   }
 
   function close() {
     opened = false
+    panel.visible = false
     copyWhenReady = false
-    evaluationDebounce.stop()
-    if (evaluationProcess.running) evaluationProcess.running = false
   }
 
   function dismiss() {
@@ -63,7 +56,7 @@ Item {
   }
 
   function ensureEvaluator() {
-    if (building || !pluginDir) return
+    if (building || evaluatorReady || !pluginDir) return
     building = true
     evaluatorReady = false
     buildProcess.command = [pluginDir + "/scripts/build-evaluator"]
@@ -91,7 +84,6 @@ Item {
   function copyResult() {
     if (!result || evaluatedExpression !== expressionField.text) return
     Quickshell.execDetached(["bash", "-c", "printf %s \"$1\" | wl-copy --type text/plain", "calculator", result])
-    dismiss()
   }
 
   Process {
@@ -124,31 +116,30 @@ Item {
     }
   }
 
-  PanelWindow {
+  FloatingWindow {
     id: panel
-    visible: root.opened
-    anchors { top: true; bottom: true; left: true; right: true }
-    color: "transparent"
-    WlrLayershell.namespace: "nicolasdorier-exprtk-calculator"
-    WlrLayershell.layer: WlrLayer.Overlay
-    WlrLayershell.keyboardFocus: WlrKeyboardFocus.Exclusive
-    exclusionMode: ExclusionMode.Ignore
+    objectName: "calculatorWindow"
+    visible: false
+    title: "ExprTk Calculator"
+    implicitWidth: Style.space(540)
+    implicitHeight: Style.space(150)
+    minimumSize: Qt.size(Style.space(280), Style.space(150))
+    color: root.background
 
-    Rectangle {
-      anchors.fill: parent
-      color: root.scrim
-    }
-
-    MouseArea {
-      anchors.fill: parent
-      onClicked: root.dismiss()
+    // A window-manager close starts a fresh calculation next time. Shortcut
+    // and Escape hides go through close() and preserve the current work.
+    onVisibleChanged: {
+      if (!visible && root.opened) {
+        expressionField.text = ""
+        root.result = ""
+        root.evaluatedExpression = ""
+        root.dismiss()
+      }
     }
 
     BorderSurface {
       id: card
-      width: root.cardWidth
-      height: root.cardHeight
-      anchors.centerIn: parent
+      anchors.fill: parent
       radius: root.cornerRadius
       color: root.background
       borderSpec: root.borderSpec
@@ -166,6 +157,7 @@ Item {
 
         TextField {
           id: expressionField
+          objectName: "expressionField"
           width: parent.width
           placeholderText: "Enter an expression"
           foreground: root.foreground

@@ -4,7 +4,7 @@
   "name": "ExprTk Calculator",
   "version": "1.0.0",
   "author": "Nicolas Dorier",
-  "description": "A live, theme-aware ExprTk calculator overlay",
+  "description": "A live, theme-aware floating ExprTk calculator",
   "kinds": [
     "overlay"
   ],
