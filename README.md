@@ -49,7 +49,7 @@ hyprctl configerrors
 ## Usage
 
 - `Super+Shift+Q` (or `XF86Calculator`): show/hide, preserving the expression and result
-- `Enter`: copy the current result without hiding the window
+- `Enter`: copy the current result, clear the calculation, and hide the window; invalid expressions stay open
 - `Escape`: hide without clearing
 - Window-manager close (`Super+W`): hide and clear the expression and result
 - Clicking elsewhere leaves the window open

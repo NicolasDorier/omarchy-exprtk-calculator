@@ -84,6 +84,10 @@ Item {
   function copyResult() {
     if (!result || evaluatedExpression !== expressionField.text) return
     Quickshell.execDetached(["bash", "-c", "printf %s \"$1\" | wl-copy --type text/plain", "calculator", result])
+    expressionField.text = ""
+    result = ""
+    evaluatedExpression = ""
+    dismiss()
   }
 
   Process {
@@ -126,8 +130,8 @@ Item {
     minimumSize: Qt.size(Style.space(280), Style.space(150))
     color: root.background
 
-    // A window-manager close starts a fresh calculation next time. Shortcut
-    // and Escape hides go through close() and preserve the current work.
+    // A window-manager close starts a fresh calculation next time.
+    // Shortcut and Escape hides preserve the current work.
     onVisibleChanged: {
       if (!visible && root.opened) {
         expressionField.text = ""

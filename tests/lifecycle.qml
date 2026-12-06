@@ -59,6 +59,45 @@ ShellRoot {
         assertions.compare(window.visible, false)
         calculator.open("{}")
         assertions.compare(field.text, "1 + 2")
+
+        // Enter copies a ready result, clears the calculation and hides.
+        calculator.evaluatorReady = true
+        field.text = "6 * 7"
+        calculator.result = "42"
+        calculator.evaluatedExpression = field.text
+        field.forceActiveFocus()
+        assertions.wait(10)
+        assertions.keyClick(Qt.Key_Return)
+        assertions.compare(window.visible, false)
+        assertions.compare(host.hides, 3)
+        calculator.open("{}")
+        assertions.compare(field.text, "")
+        assertions.compare(calculator.result, "")
+        assertions.compare(calculator.evaluatedExpression, "")
+        assertions.wait(100)
+
+        // Enter before live evaluation finishes must also copy and hide.
+        field.text = "8 * 8"
+        field.forceActiveFocus()
+        assertions.wait(10)
+        assertions.keyClick(Qt.Key_Enter)
+        assertions.tryCompare(window, "visible", false)
+        assertions.compare(field.text, "")
+        assertions.compare(calculator.result, "")
+        assertions.compare(calculator.evaluatedExpression, "")
+        assertions.compare(host.hides, 4)
+        assertions.wait(100)
+
+        // Invalid input must not copy or hide.
+        calculator.open("{}")
+        field.text = "invalid"
+        field.forceActiveFocus()
+        assertions.wait(10)
+        assertions.keyClick(Qt.Key_Return)
+        assertions.tryCompare(calculator, "copyWhenReady", false)
+        assertions.compare(window.visible, true)
+        assertions.compare(calculator.result, "")
+        assertions.compare(host.hides, 4)
         calculator.close()
         console.log("Calculator lifecycle tests passed")
       } catch (error) {
